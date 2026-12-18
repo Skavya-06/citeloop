@@ -6,7 +6,7 @@ Built **from scratch** for **Assignment 8 — AI-Powered Startup Replication Cha
 
 | Link | URL |
 | --- | --- |
-| Live deployment (Vercel) | `https://<your-deployment>.vercel.app` — _add after deploying_ |
+| Live deployment (Vercel) | https://citeloop-ten.vercel.app |
 | Public GitHub repository | https://github.com/Skavya-06/citeloop |
 | Personal developer domain | `https://<yourname>.dev` — _redirect/subdomain to the live deployment_ |
 | Demo video (YouTube, 5–10 min) | _add after recording — script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)_ |
@@ -187,13 +187,13 @@ If the site cannot be fetched at all, the audit returns score `0` with a single 
 | --- | --- | --- |
 | Frontend | **Next.js 16.5.3** (App Router, React 19.3.1, Turbopack), **TypeScript 5.9**, **Tailwind CSS v4.3.3**, `lucide-react`, **Recharts 3.11** | Server landing page + client dashboard/workspace; dark "instrument panel" UI |
 | Backend | **Next.js Route Handlers** (Node runtime) | Validated JSON APIs, streaming-free low-latency endpoints |
-| Database | **PostgreSQL** via `pg` (Neon / Supabase / Vercel Postgres / local Postgres) with **embedded PGlite** fallback for zero-config local dev | Same SQL schema in both modes; JSONB columns for scan reports |
+| Persistence | **Vercel Blob** (`@vercel/blob`, private workspace documents) in serverless production; **PostgreSQL** via `pg` (`DATABASE_URL`) or **embedded PGlite** locally | Repo layer switches backend automatically; Postgres uses JSONB columns for scan reports |
 | AI | **Google Gemini API** (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`) using **structured JSON outputs** (`responseSchema`) | Live mode when `GEMINI_API_KEY` is set; deterministic demo engine otherwise |
 | Retrieval | **Custom BM25** implementation over chunked crawled pages (k1 = 1.5, b = 0.75, title boost, stopword removal) | No vector DB needed; chunks of 180 words with 30-word overlap, top-6 retrieved per fix |
 | Crawling | **cheerio** + native `fetch` | robots.txt / llms.txt / sitemap parsing |
 | Charts | **Recharts** + custom SVG score ring / share-of-bars | |
 | Package manager | **pnpm 12** (Node 24 tested) | |
-| Deployment | **Vercel** (Next.js zero-config) + managed Postgres | See [Deployment](#live-deployment-vercel) |
+| Deployment | **Vercel** (Next.js zero-config) + **Vercel Blob** | See [Deployment](#live-deployment-vercel) |
 
 ---
 
@@ -204,7 +204,7 @@ flowchart LR
   U[User browser] -->|Landing form / dashboard| N[Next.js 16 App Router]
   N -->|Route handlers /api| SESS[Anonymous session cookie]
   N --> API[API routes]
-  API --> DB[(PostgreSQL via pg or PGlite)]
+  API --> DB[(Vercel Blob / PostgreSQL / PGlite)]
   API --> CR[crawler.ts cheerio + fetch]
   API --> AI[ai.ts Gemini structured outputs / demo engine]
   API --> RAG[retrieve.ts BM25 chunks]
@@ -321,6 +321,7 @@ citeloop/
 │  └─ lib/
 │     ├─ types.ts                     # Shared TS types + FIX_KINDS metadata
 │     ├─ db.ts                        # pg Pool or PGlite adapter + schema
+│     ├─ blobRepo.ts                  # Vercel Blob workspace backend for serverless production
 │     ├─ repo.ts                      # SQL queries / row mapping
 │     ├─ session.ts                   # Anonymous workspace cookie
 │     ├─ ai.ts                        # Gemini client + prompts/schemas + demo engine
@@ -387,7 +388,8 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 | --- | --- | --- |
 | `GEMINI_API_KEY` | No (enables live AI) | Google AI Studio API key for Gemini. Without it → deterministic demo engine. |
 | `GEMINI_MODEL` | No | Model override; default `gemini-3.5-flash-lite`, falls back to `gemini-3.1-flash-lite`. |
-| `DATABASE_URL` | Recommended for production | PostgreSQL connection string. If unset locally → embedded PGlite in `.data/pg`. On Vercel without `DATABASE_URL`, PGlite runs from `/tmp` (non-durable, per-instance). |
+| `BLOB_STORE_ID` (+ OIDC) | Auto-injected on Vercel | Connects the `citeloop-data` private Vercel Blob store; when present, workspaces persist to Blob (no database setup needed). `BLOB_READ_WRITE_TOKEN` also works. |
+| `DATABASE_URL` | Alternative | PostgreSQL connection string used when Blob credentials are absent (Neon / Supabase / local Postgres). If unset locally → embedded PGlite in `.data/pg`. |
 
 ### Scripts
 
@@ -400,8 +402,9 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 
 ### Database
 
-- **Local default:** PGlite (WASM Postgres) persists to `.data/pg` — zero setup, survives restarts.
-- **Production:** set `DATABASE_URL` (Neon, Supabase, Vercel Postgres, RDS, or local Postgres). Schema is auto-created (`CREATE TABLE IF NOT EXISTS`) on first query; SSL is enabled automatically for non-local hosts.
+- **Local default:** PGlite (WASM Postgres) persists to `.data/pg` — zero setup, survives restarts. If `DATABASE_URL` is set, `pg` is used instead.
+- **Vercel production:** a private **Vercel Blob** store (`citeloop-data`) is connected to the project (`BLOB_STORE_ID` + OIDC auth). Each project's workspace (project, scans, fixes, crawled pages) is stored as a private JSON document under `workspaces/`, so data persists across serverless instances with zero database setup.
+- **PostgreSQL option:** setting `DATABASE_URL` (Neon, Supabase, Vercel Postgres, RDS) is also supported; schema is auto-created (`CREATE TABLE IF NOT EXISTS`) on first query; SSL is enabled automatically for non-local hosts.
 
 ---
 
@@ -409,18 +412,18 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 
 1. Push this repo to GitHub (public).
 2. In **Vercel → Add New → Project**, import the repo (framework preset: Next.js; no build config changes needed).
-3. Create a Postgres database (Vercel Marketplace: **Neon** or **Supabase**) and set `DATABASE_URL` in Vercel → Project Settings → Environment Variables. This is strongly recommended so projects/scans/drafts persist across serverless instances.
-4. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in the same place.
-5. Deploy. On first request the app creates its tables automatically.
+3. Connect a **Vercel Blob** store (`citeloop-data`, private) to the project so `BLOB_STORE_ID` is injected automatically — no external database needed. (PostgreSQL via `DATABASE_URL` still works as an alternative.)
+4. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL=gemini-3.5-flash-lite`) in the same place.
+5. Deploy. Workspaces persist to Blob on first request.
 6. **Personal developer domain (assignment requirement 20 marks):** buy/connect your domain (e.g. `yourname.dev`, `.tech`, `.in`), add it in Vercel → Domains, configure DNS (A `76.76.21.21` or CNAME `cname.vercel-dns.com` as Vercel instructs), and make your personal domain either redirect to the live CiteLoop deployment or host a portfolio page that links prominently to the live app and repo. Update the **Links** table at the top of this README with all URLs.
 
 > **Note on AI mode in production:** add `GEMINI_API_KEY` in Vercel so scans show **"Live AI · gemini-3.5-flash-lite"** and use real model generations. Without a key the app still works but labels itself **Demo mode**.
 
 ### Pre-submission checklist (Assignment 8)
 
-- [ ] `GEMINI_API_KEY` set on Vercel → live mode verified
-- [ ] `DATABASE_URL` set on Vercel → data persists
-- [ ] Live URL added to README + Google Form
+- [x] `GEMINI_API_KEY` set on Vercel → live mode verified
+- [x] Vercel Blob store connected → data persists across serverless instances
+- [ ] Live URL added to Google Form
 - [ ] Public GitHub repo pushed with README, LICENSE, screenshots
 - [ ] Personal developer domain purchased and linked to the deployment
 - [ ] 5–10 min YouTube video recorded (script: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)) and linked in README

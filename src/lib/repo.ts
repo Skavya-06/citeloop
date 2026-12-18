@@ -1,4 +1,21 @@
 import { newId, parseJsonColumn, query } from "./db";
+import {
+  blobCreateProject,
+  blobDeleteFix,
+  blobDeleteProject,
+  blobEnabled,
+  blobGetProject,
+  blobGetScan,
+  blobGetSitePages,
+  blobInsertFix,
+  blobInsertScan,
+  blobListFixes,
+  blobListProjects,
+  blobListProjectsWithLatest,
+  blobListScans,
+  blobSaveSitePages,
+  blobUpdateProject,
+} from "./blobRepo";
 import type { FixDraft, FixKind, Project, Scan, SiteAudit, SitePage, VisibilityReport } from "./types";
 
 type Row = Record<string, unknown>;
@@ -39,6 +56,7 @@ function mapFix(row: Row): FixDraft {
 }
 
 export async function listProjects(sessionId: string): Promise<Project[]> {
+  if (blobEnabled()) return blobListProjects(sessionId);
   const { rows } = await query(
     `SELECT * FROM projects WHERE session_id = $1 ORDER BY created_at DESC LIMIT 50`,
     [sessionId],
@@ -47,6 +65,7 @@ export async function listProjects(sessionId: string): Promise<Project[]> {
 }
 
 export async function getProject(id: string, sessionId: string): Promise<Project | null> {
+  if (blobEnabled()) return blobGetProject(id, sessionId);
   const { rows } = await query(`SELECT * FROM projects WHERE id = $1 AND session_id = $2`, [id, sessionId]);
   return rows[0] ? mapProject(rows[0]) : null;
 }
@@ -61,6 +80,7 @@ export interface CreateProjectInput {
 }
 
 export async function createProject(input: CreateProjectInput): Promise<Project> {
+  if (blobEnabled()) return blobCreateProject(input);
   const id = newId("prj");
   const name = input.brand;
   await query(
@@ -98,6 +118,7 @@ export interface UpdateProjectInput {
 }
 
 export async function updateProject(id: string, sessionId: string, input: UpdateProjectInput): Promise<Project | null> {
+  if (blobEnabled()) return blobUpdateProject(id, sessionId, input);
   const existing = await getProject(id, sessionId);
   if (!existing) return null;
   const next = {
@@ -125,6 +146,7 @@ export async function updateProject(id: string, sessionId: string, input: Update
 }
 
 export async function deleteProject(id: string, sessionId: string): Promise<boolean> {
+  if (blobEnabled()) return blobDeleteProject(id, sessionId);
   const existing = await getProject(id, sessionId);
   if (!existing) return false;
   await query(`DELETE FROM projects WHERE id = $1 AND session_id = $2`, [id, sessionId]);
@@ -132,11 +154,13 @@ export async function deleteProject(id: string, sessionId: string): Promise<bool
 }
 
 export async function listScans(projectId: string): Promise<Scan[]> {
+  if (blobEnabled()) return blobListScans(projectId);
   const { rows } = await query(`SELECT * FROM scans WHERE project_id = $1 ORDER BY created_at DESC LIMIT 30`, [projectId]);
   return rows.map(mapScan);
 }
 
 export async function getScan(id: string, projectId: string): Promise<Scan | null> {
+  if (blobEnabled()) return blobGetScan(id, projectId);
   const { rows } = await query(`SELECT * FROM scans WHERE id = $1 AND project_id = $2`, [id, projectId]);
   return rows[0] ? mapScan(rows[0]) : null;
 }
@@ -146,6 +170,7 @@ export async function insertScan(
   visibility: VisibilityReport,
   audit: SiteAudit,
 ): Promise<Scan> {
+  if (blobEnabled()) return blobInsertScan(projectId, visibility, audit);
   const id = newId("scan");
   const { rows } = await query(
     `INSERT INTO scans (id, project_id, visibility, audit) VALUES ($1, $2, $3::jsonb, $4::jsonb) RETURNING *`,
@@ -155,6 +180,7 @@ export async function insertScan(
 }
 
 export async function listFixes(projectId: string): Promise<FixDraft[]> {
+  if (blobEnabled()) return blobListFixes(projectId);
   const { rows } = await query(`SELECT * FROM fixes WHERE project_id = $1 ORDER BY created_at DESC LIMIT 50`, [projectId]);
   return rows.map(mapFix);
 }
@@ -166,6 +192,7 @@ export async function insertFix(input: {
   title: string;
   content: string;
 }): Promise<FixDraft> {
+  if (blobEnabled()) return blobInsertFix(input);
   const id = newId("fix");
   const { rows } = await query(
     `INSERT INTO fixes (id, project_id, scan_id, kind, title, content) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
@@ -175,6 +202,7 @@ export async function insertFix(input: {
 }
 
 export async function deleteFix(id: string, sessionId: string): Promise<boolean> {
+  if (blobEnabled()) return blobDeleteFix(id, sessionId);
   const { rows } = await query(
     `DELETE FROM fixes WHERE id = $1 AND project_id IN (SELECT id FROM projects WHERE session_id = $2) RETURNING id`,
     [id, sessionId],
@@ -195,6 +223,7 @@ export interface ProjectSummary {
 }
 
 export async function listProjectsWithLatest(sessionId: string): Promise<ProjectSummary[]> {
+  if (blobEnabled()) return blobListProjectsWithLatest(sessionId);
   const { rows } = await query(
     `SELECT p.*,
             s.visibility AS latest_visibility,
@@ -232,6 +261,7 @@ export async function listProjectsWithLatest(sessionId: string): Promise<Project
 }
 
 export async function saveSitePages(projectId: string, pages: SitePage[]): Promise<void> {
+  if (blobEnabled()) return blobSaveSitePages(projectId, pages);
   await query(`DELETE FROM site_pages WHERE project_id = $1`, [projectId]);
   for (const page of pages) {
     await query(
@@ -243,6 +273,7 @@ export async function saveSitePages(projectId: string, pages: SitePage[]): Promi
 }
 
 export async function getSitePages(projectId: string): Promise<SitePage[]> {
+  if (blobEnabled()) return blobGetSitePages(projectId);
   const { rows } = await query(`SELECT url, title, text FROM site_pages WHERE project_id = $1 ORDER BY crawled_at DESC`, [
     projectId,
   ]);
