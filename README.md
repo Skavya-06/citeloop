@@ -8,8 +8,6 @@ Built **from scratch** for **Assignment 8 — AI-Powered Startup Replication Cha
 | --- | --- |
 | Live deployment (Vercel) | https://citeloop-ten.vercel.app |
 | Public GitHub repository | https://github.com/Skavya-06/citeloop |
-| Personal developer domain | `https://<yourname>.dev` — _redirect/subdomain to the live deployment_ |
-| Demo video (YouTube, 5–10 min) | _add after recording — script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)_ |
 
 ---
 
@@ -330,7 +328,6 @@ citeloop/
 │     ├─ scan.ts                      # Scan orchestration + visibility math
 │     ├─ url.ts / format.ts           # Normalization & display helpers
 ├─ docs/
-│  ├─ VIDEO_SCRIPT.md                 # 7–9 minute demo video script
 │  └─ screenshots/                    # README screenshots
 ├─ .env.example
 ├─ LICENSE
@@ -415,7 +412,6 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 3. Connect a **Vercel Blob** store (`citeloop-data`, private) to the project so `BLOB_STORE_ID` is injected automatically — no external database needed. (PostgreSQL via `DATABASE_URL` still works as an alternative.)
 4. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL=gemini-3.5-flash-lite`) in the same place.
 5. Deploy. Workspaces persist to Blob on first request.
-6. **Personal developer domain (assignment requirement 20 marks):** buy/connect your domain (e.g. `yourname.dev`, `.tech`, `.in`), add it in Vercel → Domains, configure DNS (A `76.76.21.21` or CNAME `cname.vercel-dns.com` as Vercel instructs), and make your personal domain either redirect to the live CiteLoop deployment or host a portfolio page that links prominently to the live app and repo. Update the **Links** table at the top of this README with all URLs.
 
 > **Note on AI mode in production:** add `GEMINI_API_KEY` in Vercel so scans show **"Live AI · gemini-3.5-flash-lite"** and use real model generations. Without a key the app still works but labels itself **Demo mode**.
 
@@ -424,9 +420,7 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 - [x] `GEMINI_API_KEY` set on Vercel → live mode verified
 - [x] Vercel Blob store connected → data persists across serverless instances
 - [ ] Live URL added to Google Form
-- [ ] Public GitHub repo pushed with README, LICENSE, screenshots
-- [ ] Personal developer domain purchased and linked to the deployment
-- [ ] 5–10 min YouTube video recorded (script: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)) and linked in README
+- [x] Public GitHub repo pushed with README, LICENSE, screenshots
 - [ ] Submit form: https://forms.gle/vg8gNRuenMmEtS1C7
 
 ---
@@ -443,14 +437,6 @@ Tested locally against the production build (`pnpm build && pnpm start`) and on 
 - **Browser UI (Playwright/Chromium, 1440×1000 and 390×844):** landing form → autoscan → workspace KPIs/charts → prompt add/remove/suggest → Fix Studio generate/preview/copy/delete → Site Audit tab → second scan produces 2-scan trend + history selector → dashboard listing → mobile layout. **Zero console or page errors.**
 - **Production deployment (https://citeloop-ten.vercel.app):** `/api/status` returns `{"mode":"live","engine":"gemini-3.5-flash-lite"}`. Full flow verified on Vercel: create project → fetch workspace → live scan (7 prompts, 100% mention rate, 30% share of voice, 82/100 audit) → live FAQ draft grounded in 3 `linear.app` pages → dashboard listing — data persists across serverless instances via the connected private Vercel Blob store. Playwright run against the deployed URL verified landing, dashboard, workspace, Fix Studio UI draft generation (`llms.txt`), and Site Audit tab with zero console/page errors.
 - **Live AI mode (verified with Gemini):** with `GEMINI_API_KEY` set, `/api/status` reports `{"mode":"live","engine":"gemini-3.5-flash-lite"}`. End-to-end live run on `linear.app`: AI prompt suggestions (7 prompts), visibility scan (5 prompts, mention rate 100%, share of voice 31%, avg position #1.0, real competitor mentions and cited sources), and Fix Studio drafts (Answer-ready FAQ, `llms.txt`, FAQPage JSON-LD) grounded in retrieved `linear.app` excerpts. Browser UI verified in live mode with zero console/page errors; README screenshots show live mode.
-
----
-
-## Demo video
-
-See [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) for a timecoded 7–9 minute script covering: problem, Curium research & funding, why now, product walkthrough + live demo, AI architecture & stack, future scope.
-
-**Video link:** _add YouTube URL here after recording_
 
 ---
 
