@@ -433,7 +433,7 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 
 ## Verification performed
 
-Tested locally against the production build (`pnpm build && pnpm start`):
+Tested locally against the production build (`pnpm build && pnpm start`) and on the live Vercel deployment:
 
 - **Lint + type check + build:** `pnpm lint` reports zero problems; `pnpm build` passes on Next.js 16.5.3 (Turbopack, cacheComponents/partial prefetching).
 - **API flow (demo mode):** create project → auto-suggested prompts → scan (crawl + 14-check audit + 5 prompt analyses) → generate all five fix kinds (FAQPage JSON-LD validated as parseable JSON) → delete draft → suggest prompts → PATCH prompts → delete project → 404 after delete.
@@ -441,6 +441,7 @@ Tested locally against the production build (`pnpm build && pnpm start`):
 - **Error handling:** missing brand → 400; invalid kind → 400; fix without scan → 400.
 - **Crawler:** tested on `example.com` (score 17/100) and `linear.app` (5 pages crawled, 5,464 words, JSON-LD `WebPage`/`SoftwareApplication`, llms.txt/robots.txt/sitemap detected, score 92/100).
 - **Browser UI (Playwright/Chromium, 1440×1000 and 390×844):** landing form → autoscan → workspace KPIs/charts → prompt add/remove/suggest → Fix Studio generate/preview/copy/delete → Site Audit tab → second scan produces 2-scan trend + history selector → dashboard listing → mobile layout. **Zero console or page errors.**
+- **Production deployment (https://citeloop-ten.vercel.app):** `/api/status` returns `{"mode":"live","engine":"gemini-3.5-flash-lite"}`. Full flow verified on Vercel: create project → fetch workspace → live scan (7 prompts, 100% mention rate, 30% share of voice, 82/100 audit) → live FAQ draft grounded in 3 `linear.app` pages → dashboard listing — data persists across serverless instances via the connected private Vercel Blob store. Playwright run against the deployed URL verified landing, dashboard, workspace, Fix Studio UI draft generation (`llms.txt`), and Site Audit tab with zero console/page errors.
 - **Live AI mode (verified with Gemini):** with `GEMINI_API_KEY` set, `/api/status` reports `{"mode":"live","engine":"gemini-3.5-flash-lite"}`. End-to-end live run on `linear.app`: AI prompt suggestions (7 prompts), visibility scan (5 prompts, mention rate 100%, share of voice 31%, avg position #1.0, real competitor mentions and cited sources), and Fix Studio drafts (Answer-ready FAQ, `llms.txt`, FAQPage JSON-LD) grounded in retrieved `linear.app` excerpts. Browser UI verified in live mode with zero console/page errors; README screenshots show live mode.
 
 ---
