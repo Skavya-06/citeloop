@@ -12,7 +12,7 @@ import type {
 import { hostnameOf, normalizeBrandKey } from "./url";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const DEFAULT_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const DEFAULT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
 export function aiMode(): "live" | "demo" {
   return process.env.GEMINI_API_KEY?.trim() ? "live" : "demo";

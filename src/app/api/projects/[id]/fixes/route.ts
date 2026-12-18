@@ -78,7 +78,9 @@ export async function POST(request: Request, { params }: Ctx) {
     return NextResponse.json({
       fix,
       grounding: {
-        pagesUsed: retrieved.map((c) => ({ title: c.title, url: c.url })),
+        pagesUsed: Array.from(
+          new Map(retrieved.map((c) => [c.url, { title: c.title, url: c.url }])).values(),
+        ),
         mode: aiMode(),
         engine: aiEngineLabel(),
       },

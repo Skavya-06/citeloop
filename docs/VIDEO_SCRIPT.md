@@ -6,7 +6,7 @@
 
 ## Before you hit record
 
-- [ ] Have the deployed app open (`https://<your-deployment>.vercel.app`) with `GEMINI_API_KEY` configured so the header shows **Live AI · gemini-2.5-flash**.
+- [ ] Have the deployed app open (`https://<your-deployment>.vercel.app`) with `GEMINI_API_KEY` configured so the header shows **Live AI · gemini-3.5-flash-lite**.
 - [ ] Prepare a real website to scan (a friend's business, your own project, or a small brand site with good content). Avoid `example.com` — it scores 17/100 and its placeholder text makes fix drafts look awkward.
 - [ ] Have a second browser tab ready on the `Why now` section of the landing page and one on the GitHub repo.
 - [ ] Check microphone levels, close notification-heavy apps, hide personal tabs/bookmarks.

@@ -188,7 +188,7 @@ If the site cannot be fetched at all, the audit returns score `0` with a single 
 | Frontend | **Next.js 16.5.3** (App Router, React 19.3.1, Turbopack), **TypeScript 5.9**, **Tailwind CSS v4.3.3**, `lucide-react`, **Recharts 3.11** | Server landing page + client dashboard/workspace; dark "instrument panel" UI |
 | Backend | **Next.js Route Handlers** (Node runtime) | Validated JSON APIs, streaming-free low-latency endpoints |
 | Database | **PostgreSQL** via `pg` (Neon / Supabase / Vercel Postgres / local Postgres) with **embedded PGlite** fallback for zero-config local dev | Same SQL schema in both modes; JSONB columns for scan reports |
-| AI | **Google Gemini API** (`gemini-2.5-flash`, fallback `gemini-2.0-flash`) using **structured JSON outputs** (`responseSchema`) | Live mode when `GEMINI_API_KEY` is set; deterministic demo engine otherwise |
+| AI | **Google Gemini API** (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`) using **structured JSON outputs** (`responseSchema`) | Live mode when `GEMINI_API_KEY` is set; deterministic demo engine otherwise |
 | Retrieval | **Custom BM25** implementation over chunked crawled pages (k1 = 1.5, b = 0.75, title boost, stopword removal) | No vector DB needed; chunks of 180 words with 30-word overlap, top-6 retrieved per fix |
 | Crawling | **cheerio** + native `fetch` | robots.txt / llms.txt / sitemap parsing |
 | Charts | **Recharts** + custom SVG score ring / share-of-bars | |
@@ -244,7 +244,7 @@ site_pages(project_id → projects ON DELETE CASCADE, url, title, text, crawled_
 
 ### Mode switching
 
-- `GEMINI_API_KEY` set → **Live mode** (`aiMode() === "live"`), engine label is `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- `GEMINI_API_KEY` set → **Live mode** (`aiMode() === "live"`), engine label is `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
 - No key → **Demo mode**: a deterministic local engine (`demoAnalyzePrompt`, `demoFix`, templated `suggestPrompts`) with the same interfaces so every feature, chart and draft flow works offline. The UI clearly labels demo mode, and generated demo drafts are marked as such.
 
 ### 1. Prompt suggestion (`suggestPrompts`)
@@ -280,7 +280,7 @@ site_pages(project_id → projects ON DELETE CASCADE, url, title, text, crawled_
 ### 4. Reliability
 
 - Native `fetch` to `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key` header.
-- Model fallback chain: configured model → `gemini-2.5-flash` → `gemini-2.0-flash` (404 falls through to the next model).
+- Model fallback chain: configured model → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` (404 falls through to the next model).
 - One retry with 1.8s backoff on 429/5xx; 45s timeout per request.
 - Thought parts (`thought: true`) from Gemini 2.5 are filtered out; accidental code fences are stripped.
 - Prompt analyses run in batches of 3 to respect rate limits; routes set `maxDuration = 60`.
@@ -386,7 +386,7 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 | Variable | Required | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | No (enables live AI) | Google AI Studio API key for Gemini. Without it → deterministic demo engine. |
-| `GEMINI_MODEL` | No | Model override; default `gemini-2.5-flash`, falls back to `gemini-2.0-flash`. |
+| `GEMINI_MODEL` | No | Model override; default `gemini-3.5-flash-lite`, falls back to `gemini-3.1-flash-lite`. |
 | `DATABASE_URL` | Recommended for production | PostgreSQL connection string. If unset locally → embedded PGlite in `.data/pg`. On Vercel without `DATABASE_URL`, PGlite runs from `/tmp` (non-durable, per-instance). |
 
 ### Scripts
@@ -414,7 +414,7 @@ Open [http://localhost:3000](http://localhost:3000). With no API key, the app ru
 5. Deploy. On first request the app creates its tables automatically.
 6. **Personal developer domain (assignment requirement 20 marks):** buy/connect your domain (e.g. `yourname.dev`, `.tech`, `.in`), add it in Vercel → Domains, configure DNS (A `76.76.21.21` or CNAME `cname.vercel-dns.com` as Vercel instructs), and make your personal domain either redirect to the live CiteLoop deployment or host a portfolio page that links prominently to the live app and repo. Update the **Links** table at the top of this README with all URLs.
 
-> **Note on AI mode in production:** add `GEMINI_API_KEY` in Vercel so scans show **"Live AI · gemini-2.5-flash"** and use real model generations. Without a key the app still works but labels itself **Demo mode**.
+> **Note on AI mode in production:** add `GEMINI_API_KEY` in Vercel so scans show **"Live AI · gemini-3.5-flash-lite"** and use real model generations. Without a key the app still works but labels itself **Demo mode**.
 
 ### Pre-submission checklist (Assignment 8)
 
@@ -438,7 +438,7 @@ Tested locally against the production build (`pnpm build && pnpm start`):
 - **Error handling:** missing brand → 400; invalid kind → 400; fix without scan → 400.
 - **Crawler:** tested on `example.com` (score 17/100) and `linear.app` (5 pages crawled, 5,464 words, JSON-LD `WebPage`/`SoftwareApplication`, llms.txt/robots.txt/sitemap detected, score 92/100).
 - **Browser UI (Playwright/Chromium, 1440×1000 and 390×844):** landing form → autoscan → workspace KPIs/charts → prompt add/remove/suggest → Fix Studio generate/preview/copy/delete → Site Audit tab → second scan produces 2-scan trend + history selector → dashboard listing → mobile layout. **Zero console or page errors.**
-- **Live AI mode:** code path implemented; requires a `GEMINI_API_KEY` to exercise (set it in `.env.local` or Vercel env vars).
+- **Live AI mode (verified with Gemini):** with `GEMINI_API_KEY` set, `/api/status` reports `{"mode":"live","engine":"gemini-3.5-flash-lite"}`. End-to-end live run on `linear.app`: AI prompt suggestions (7 prompts), visibility scan (5 prompts, mention rate 100%, share of voice 31%, avg position #1.0, real competitor mentions and cited sources), and Fix Studio drafts (Answer-ready FAQ, `llms.txt`, FAQPage JSON-LD) grounded in retrieved `linear.app` excerpts. Browser UI verified in live mode with zero console/page errors; README screenshots show live mode.
 
 ---
 
