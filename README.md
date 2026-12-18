@@ -7,7 +7,7 @@ Built **from scratch** for **Assignment 8 — AI-Powered Startup Replication Cha
 | Link | URL |
 | --- | --- |
 | Live deployment (Vercel) | `https://<your-deployment>.vercel.app` — _add after deploying_ |
-| Public GitHub repository | `https://github.com/<your-username>/citeloop` — _add after pushing_ |
+| Public GitHub repository | https://github.com/Skavya-06/citeloop |
 | Personal developer domain | `https://<yourname>.dev` — _redirect/subdomain to the live deployment_ |
 | Demo video (YouTube, 5–10 min) | _add after recording — script in [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)_ |
 
